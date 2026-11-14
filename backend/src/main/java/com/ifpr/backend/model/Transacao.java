@@ -62,6 +62,10 @@ public class Transacao {
     @Column(nullable = false)
     private LocalDate date;
 
+    // Existing transactions predate pending status and are treated as completed.
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean completed = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -1,5 +1,6 @@
+import { Input } from "@/components/ui/input";
 import { useState, useCallback } from "react";
-import type { FormEvent, ChangeEvent, FocusEvent } from "react";
+import type { FormEvent, ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Loader2, TriangleAlert } from "lucide-react";
 import AuthIllustration from "@/components/AuthIllustration";
@@ -96,7 +97,7 @@ export default function AuthPage({
     }
   };
 
-  const handleBlur = (field: "email" | "password") => (_e: FocusEvent<HTMLInputElement>) => {
+  const handleBlur = (field: "email" | "password") => () => {
     setTouched((prev) => ({ ...prev, [field]: true }));
     setErrors((prev) => ({
       ...prev,
@@ -168,7 +169,7 @@ export default function AuthPage({
               >
                 Email
               </label>
-              <input
+              <Input
                 id="email"
                 name="email"
                 type="email"
@@ -180,11 +181,7 @@ export default function AuthPage({
                 onBlur={handleBlur("email")}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? "email-error" : undefined}
-                className={`w-full rounded-lg border px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 outline-none transition focus:ring-2 focus:ring-offset-0 ${
-                  errors.email
-                    ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                    : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
-                }`}
+
               />
               {errors.email && (
                 <p id="email-error" className="mt-1.5 text-sm text-red-600">
@@ -202,7 +199,7 @@ export default function AuthPage({
                 Senha
               </label>
               <div className="relative">
-                <input
+                <Input
                   id="password"
                   name="password"
                   type={showPassword ? "text" : "password"}
@@ -213,11 +210,7 @@ export default function AuthPage({
                   onBlur={handleBlur("password")}
                   aria-invalid={Boolean(errors.password)}
                   aria-describedby={errors.password ? "password-error" : undefined}
-                  className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-slate-900 placeholder:text-slate-400 outline-none transition focus:ring-2 focus:ring-offset-0 ${
-                    errors.password
-                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
-                  }`}
+                  className="pr-11"
                 />
                 <button
                   type="button"

@@ -10,11 +10,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (credentials) headers.set("Authorization", `Bearer ${credentials}`);
 
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  if (response.status === 401) {
+    logout();
+    throw new Error("Sua sessão expirou. Entre novamente para continuar.");
+  }
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as ApiError | null;
     throw new Error(error?.message ?? "Não foi possível concluir a operação.");
   }
-  return response.json() as Promise<T>;
+  return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
 
 export type User = { id: number; name: string; email: string };
@@ -49,3 +53,25 @@ export function getCurrentUser() {
 export function logout() {
   localStorage.removeItem(AUTH_STORAGE_KEY);
 }
+
+export function hasSession() { return Boolean(localStorage.getItem(AUTH_STORAGE_KEY)); }
+
+export type TransactionType = "RECEITA" | "DESPESA";
+export type Wallet = { id: number; name: string; editable: boolean };
+export type Category = { id: number; name: string; type: TransactionType };
+export type TransactionInput = {
+  description: string; amount: number; type: TransactionType; date: string;
+  walletId: number; categoryId: number; completed: boolean;
+};
+export type Transaction = Omit<TransactionInput, "categoryId"> & {
+  id: number; categoryId: number | null; walletName: string; categoryName: string; editable: boolean;
+};
+export const financeApi = {
+  transactions: () => request<Transaction[]>("/api/v1/transactions"),
+  wallets: () => request<Wallet[]>("/api/v1/wallets"),
+  categories: () => request<Category[]>("/api/v1/categories"),
+  createWallet: (name: string) => request<Wallet>("/api/v1/wallets", { method: "POST", body: JSON.stringify({ name }) }),
+  createCategory: (name: string, type: TransactionType) => request<Category>("/api/v1/categories", { method: "POST", body: JSON.stringify({ name, type }) }),
+  save: (data: TransactionInput, id?: number) => request<Transaction>(`/api/v1/transactions${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", body: JSON.stringify(data) }),
+  delete: (id: number) => request<void>(`/api/v1/transactions/${id}`, { method: "DELETE" }),
+};
