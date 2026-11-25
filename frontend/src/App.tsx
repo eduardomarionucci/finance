@@ -3,6 +3,7 @@ import AuthPage from "@/pages/AuthPage";
 import SingUpPage from "./pages/SingUpPage";
 import DashboardPage from "./pages/DashboardPage";
 import TransactionsPage from "./pages/TransactionsPage";
+import CatalogPage from "./pages/CatalogPage";
 
 export function App() {
   return (
@@ -13,6 +14,8 @@ export function App() {
         <Route path="/sign" element={<Navigate to="/signup" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/wallets" element={<CatalogPage key="wallets" kind="wallets" />} />
+        <Route path="/categories" element={<CatalogPage key="categories" kind="categories" />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>

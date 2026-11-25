@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { ArrowLeftRight, Home, LogIn, LogOut, UserRound } from "lucide-react";
+import { ArrowLeftRight, Home, LogIn, LogOut, UserRound, Wallet, Tags } from "lucide-react";
 import { getCurrentUser, hasSession, logout } from "@/lib/api";
 import type { User } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ export default function FinanceLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-blue-600 font-bold text-white">F</span><div><p className="font-semibold">Finance</p><p className="text-xs text-slate-500">Seu controle financeiro</p></div></div>
       </SidebarHeader>
       <SidebarContent className="p-3"><SidebarMenu>
-        {[{ to: "/dashboard", label: "Dashboard", icon: Home }, { to: "/transactions", label: "Transações", icon: ArrowLeftRight }].map(({ to, label, icon: Icon }) =>
+        {[{ to: "/dashboard", label: "Dashboard", icon: Home }, { to: "/transactions", label: "Transações", icon: ArrowLeftRight }, { to: "/wallets", label: "Carteiras", icon: Wallet }, { to: "/categories", label: "Categorias", icon: Tags }].map(({ to, label, icon: Icon }) =>
           <SidebarMenuItem key={to}><NavLink to={to}>{({ isActive }) => <SidebarMenuButton asChild isActive={isActive}><span><Icon /><span>{label}</span></span></SidebarMenuButton>}</NavLink></SidebarMenuItem>)}
       </SidebarMenu></SidebarContent>
     </Sidebar>

@@ -19,11 +19,26 @@ public class FinanceController {
     @PostMapping("/wallets") @ResponseStatus(HttpStatus.CREATED)
     public WalletResponse createWallet(@Valid @RequestBody WalletRequest request) { return service.createWallet(request); }
 
+    @GetMapping("/wallets/{id}")
+    public WalletResponse wallet(@PathVariable Long id) { return service.wallet(id); }
+
+    @PutMapping("/wallets/{id}")
+    public WalletResponse updateWallet(@PathVariable Long id, @Valid @RequestBody WalletRequest request) { return service.updateWallet(id, request); }
+
+    @DeleteMapping("/wallets/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteWallet(@PathVariable Long id) { service.deleteWallet(id); }
+
     @GetMapping("/categories")
     public List<CategoryResponse> categories() { return service.categories(); }
 
     @PostMapping("/categories") @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse createCategory(@Valid @RequestBody CategoryRequest request) { return service.createCategory(request); }
+
+    @PutMapping("/categories/{id}")
+    public CategoryResponse updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) { return service.updateCategory(id, request); }
+
+    @DeleteMapping("/categories/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCategory(@PathVariable Long id) { service.deleteCategory(id); }
 
     @GetMapping("/transactions")
     public List<TransactionResponse> transactions() { return service.transactions(); }

@@ -37,15 +37,16 @@ public class FinanceService {
     @Transactional(readOnly = true)
     public List<WalletResponse> wallets() {
         Long userId = users.getCurrentUser().getId();
-        return wallets.findAccessible(userId).stream().map(w -> new WalletResponse(w.getId(), w.getName(), canEdit(w, userId))).toList();
+        return wallets.findAccessible(userId).stream().map(w -> walletResponse(w, userId)).toList();
     }
 
     public WalletResponse createWallet(WalletRequest request) {
         Wallet wallet = new Wallet();
         wallet.setName(request.name().trim());
+        wallet.setDescription(request.description() == null ? null : request.description().trim());
         wallet.setOwner(users.getCurrentUser());
         wallets.save(wallet);
-        return new WalletResponse(wallet.getId(), wallet.getName(), true);
+        return walletResponse(wallet, wallet.getOwner().getId());
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +56,7 @@ public class FinanceService {
         categories.findByUserIdOrderByName(userId).forEach(c -> visible.put(c.getId(), c));
         transactions.findAccessible(userId).stream().map(Transacao::getCategory).filter(Objects::nonNull)
             .forEach(c -> visible.put(c.getId(), c));
-        return visible.values().stream().map(c -> new CategoryResponse(c.getId(), c.getName(), c.getType())).toList();
+        return visible.values().stream().map(c -> new CategoryResponse(c.getId(), c.getName(), c.getType(), c.getUser().getId().equals(userId))).toList();
     }
 
     public CategoryResponse createCategory(CategoryRequest request) {
@@ -68,7 +69,64 @@ public class FinanceService {
         category.setName(name);
         category.setType(request.type());
         categories.save(category);
-        return new CategoryResponse(category.getId(), category.getName(), category.getType());
+        return new CategoryResponse(category.getId(), category.getName(), category.getType(), true);
+    }
+
+    @Transactional(readOnly = true)
+    public WalletResponse wallet(Long id) {
+        Long userId = users.getCurrentUser().getId();
+        Wallet wallet = wallets.findAccessible(userId).stream().filter(w -> w.getId().equals(id)).findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada."));
+        return walletResponse(wallet, userId);
+    }
+
+    private WalletResponse walletResponse(Wallet wallet, Long userId) {
+        return new WalletResponse(wallet.getId(), wallet.getName(), canEdit(wallet, userId),
+            wallet.getDescription(), wallet.getOwner().getId().equals(userId));
+    }
+
+    private Wallet ownedWallet(Long id) {
+        Wallet wallet = wallets.findById(id).orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada."));
+        if (!wallet.getOwner().getId().equals(users.getCurrentUser().getId()))
+            throw new AccessDeniedException("Somente o dono pode editar ou excluir esta carteira.");
+        return wallet;
+    }
+
+    public WalletResponse updateWallet(Long id, WalletRequest request) {
+        Wallet wallet = ownedWallet(id);
+        wallet.setName(request.name().trim());
+        wallet.setDescription(request.description() == null ? null : request.description().trim());
+        return walletResponse(wallet, wallet.getOwner().getId());
+    }
+
+    public void deleteWallet(Long id) {
+        wallets.delete(ownedWallet(id));
+    }
+
+    private Category ownedCategory(Long id) {
+        Category category = categories.findById(id).orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada."));
+        if (!category.getUser().getId().equals(users.getCurrentUser().getId()))
+            throw new AccessDeniedException("Você só pode alterar suas próprias categorias.");
+        return category;
+    }
+
+    public CategoryResponse updateCategory(Long id, CategoryRequest request) {
+        Category category = ownedCategory(id);
+        String name = request.name().trim();
+        if (categories.existsByUserIdAndNameIgnoreCaseAndIdNot(category.getUser().getId(), name, id))
+            throw new BusinessException("Já existe uma categoria com este nome.");
+        if (category.getType() != request.type() && transactions.existsByCategoryId(id))
+            throw new BusinessException("Não é possível alterar o tipo de uma categoria com transações vinculadas.");
+        category.setName(name);
+        category.setType(request.type());
+        return new CategoryResponse(id, name, category.getType(), true);
+    }
+
+    public void deleteCategory(Long id) {
+        Category category = ownedCategory(id);
+        if (transactions.existsByCategoryId(id))
+            throw new BusinessException("Não é possível excluir uma categoria com transações vinculadas.");
+        categories.delete(category);
     }
 
     @Transactional(readOnly = true)

@@ -103,6 +103,76 @@ class FinanceApiTests {
             .andExpect(status().isOk()).andExpect(jsonPath("$.completed").value(false));
     }
 
+    @Test void updatesAndDeletesUnusedCategories() throws Exception {
+        mvc.perform(put("/api/v1/categories/" + category).header("Authorization", "Bearer " + owner)
+            .contentType("application/json").content("{\"name\":\"Salário\",\"type\":\"RECEITA\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Salário"));
+        em.flush(); em.clear();
+        mvc.perform(get("/api/v1/categories").header("Authorization", "Bearer " + owner))
+            .andExpect(jsonPath("$[0].type").value("RECEITA"));
+        mvc.perform(delete("/api/v1/categories/" + category).header("Authorization", "Bearer " + owner))
+            .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/categories").header("Authorization", "Bearer " + owner))
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test void protectsLinkedCategoriesAndRejectsDuplicateNames() throws Exception {
+        create("/transactions", owner, transaction(true));
+        mvc.perform(delete("/api/v1/categories/" + category).header("Authorization", "Bearer " + owner))
+            .andExpect(status().isUnprocessableEntity());
+        mvc.perform(put("/api/v1/categories/" + category).header("Authorization", "Bearer " + owner)
+            .contentType("application/json").content("{\"name\":\"Mercado\",\"type\":\"RECEITA\"}"))
+            .andExpect(status().isUnprocessableEntity());
+        create("/categories", owner, Map.of("name", "Lazer", "type", "DESPESA"));
+        mvc.perform(put("/api/v1/categories/" + category).header("Authorization", "Bearer " + owner)
+            .contentType("application/json").content("{\"name\":\" lazer \",\"type\":\"DESPESA\"}"))
+            .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test void walletCrudCascadesTransactionsAndMembersButKeepsCategories() throws Exception {
+        create("/transactions", owner, transaction(true));
+        WalletMember member = new WalletMember();
+        member.setWallet(wallets.findById(wallet).orElseThrow());
+        member.setUser(users.findByEmail("other@test.local").orElseThrow());
+        member.setRole(PapelCarteira.EDITOR);
+        em.persist(member); em.flush(); em.clear();
+        mvc.perform(put("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + owner)
+            .contentType("application/json").content("{\"name\":\"Casa\",\"description\":\"Contas da casa\"}"))
+            .andExpect(status().isOk());
+        em.flush(); em.clear();
+        mvc.perform(get("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + other))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Contas da casa"))
+            .andExpect(jsonPath("$.owned").value(false));
+        mvc.perform(put("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + other)
+            .contentType("application/json").content("{\"name\":\"Não permitido\"}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + other))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + owner))
+            .andExpect(status().isNoContent());
+        em.flush(); em.clear();
+        mvc.perform(get("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + owner))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + owner))
+            .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/categories").header("Authorization", "Bearer " + owner))
+            .andExpect(jsonPath("$.length()").value(1));
+        org.junit.jupiter.api.Assertions.assertNull(em.find(WalletMember.class, member.getId()));
+    }
+
+    @Test void rejectsForeignCatalogChangesAndInvalidNames() throws Exception {
+        mvc.perform(put("/api/v1/categories/" + category).header("Authorization", "Bearer " + other)
+            .contentType("application/json").content("{\"name\":\"Teste\",\"type\":\"DESPESA\"}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/categories/" + category).header("Authorization", "Bearer " + other))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + other))
+            .andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/wallets/" + wallet).header("Authorization", "Bearer " + owner)
+            .contentType("application/json").content("{\"name\":\"   \"}"))
+            .andExpect(status().isBadRequest());
+    }
+
     @Test void validatesMoneyCategoryTypeAndRequiredFields() throws Exception {
         var invalid = new java.util.HashMap<>(transaction(true));
         invalid.put("amount", -1);
