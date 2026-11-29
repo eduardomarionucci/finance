@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { useState, useCallback } from "react";
 import type { FormEvent, ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Loader2, TriangleAlert } from "lucide-react";
 import AuthIllustration from "@/components/AuthIllustration";
 import { login } from "@/lib/api";
@@ -233,6 +233,7 @@ export default function AuthPage({
               )}
             </div>
 
+            <div className="text-right"><Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:underline">Esqueceu a senha?</Link></div>
             {/* Entrar */}
             <button
               type="submit"

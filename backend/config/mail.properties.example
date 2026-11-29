@@ -1,0 +1,6 @@
+# Copy to mail.properties in this folder. Run the backend from backend/.
+app.mail.enabled=true
+spring.mail.username=your-account@gmail.com
+# Google App Password, not your regular Google password.
+spring.mail.password=
+app.frontend-url=http://localhost:5174

@@ -6,11 +6,12 @@ type ApiError = { message?: string };
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
-  const credentials = localStorage.getItem(AUTH_STORAGE_KEY);
+  const isPublicAuth = path.startsWith("/api/v1/auth/");
+  const credentials = isPublicAuth ? null : localStorage.getItem(AUTH_STORAGE_KEY);
   if (credentials) headers.set("Authorization", `Bearer ${credentials}`);
 
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
-  if (response.status === 401) {
+  if (response.status === 401 && !isPublicAuth) {
     logout();
     throw new Error("Sua sessão expirou. Entre novamente para continuar.");
   }
@@ -48,6 +49,14 @@ export async function login(email: string, password: string) {
 
 export function getCurrentUser() {
   return request<User>("/api/v1/users/me");
+}
+
+export type RecoveryResponse = { message: string; debugToken?: string };
+export function forgotPassword(email: string) {
+  return request<RecoveryResponse>("/api/v1/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+}
+export function resetPassword(token: string, newPassword: string) {
+  return request<{ message: string }>("/api/v1/auth/reset-password", { method: "POST", body: JSON.stringify({ token, newPassword }) });
 }
 
 export function logout() {

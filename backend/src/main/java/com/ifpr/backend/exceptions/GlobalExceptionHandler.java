@@ -15,6 +15,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(InvalidResetTokenException.class)
+    public ResponseEntity<ResponseError> handleResetToken(InvalidResetTokenException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ResponseError> handleResourceNotFound(ResourceNotFoundException ex) {
