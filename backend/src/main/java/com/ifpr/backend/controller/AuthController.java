@@ -33,10 +33,10 @@ public class AuthController {
     }   
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<com.ifpr.backend.dto.RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         User user = userService.register(request.name(), request.email(), request.password());
         Authentication authentication = authenticate(request.email(), request.password());
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(authentication, user));
+        return ResponseEntity.status(HttpStatus.CREATED).body(com.ifpr.backend.dto.RegisterResponse.from(toResponse(authentication, user)));
     }
 
     @PostMapping("/login")
@@ -50,8 +50,6 @@ public class AuthController {
     }
 
     private AuthResponse toResponse(Authentication authentication, User user) {
-        org.springframework.security.core.userdetails.UserDetails principal =
-                (org.springframework.security.core.userdetails.UserDetails) authentication.getPrincipal();
-        return new AuthResponse(jwtService.generateToken(principal), UserResponse.from(user));
+        return new AuthResponse(jwtService.generateToken(user), "Bearer", jwtService.expiresInSeconds(), UserResponse.from(user));
     }
 }

@@ -29,7 +29,15 @@ public class FinanceController {
     public void deleteWallet(@PathVariable Long id) { service.deleteWallet(id); }
 
     @GetMapping("/categories")
-    public List<CategoryResponse> categories() { return service.categories(); }
+    public List<CategoryResponse> categories(@RequestParam(required = false) String type) {
+        if (type == null || type.isBlank()) return service.categories();
+        try {
+            var filter = com.ifpr.backend.model.TipoTransacao.parse(type);
+            return service.categories().stream().filter(c -> c.type() == filter).toList();
+        } catch (IllegalArgumentException exception) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Tipo inválido.");
+        }
+    }
 
     @PostMapping("/categories") @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse createCategory(@Valid @RequestBody CategoryRequest request) { return service.createCategory(request); }

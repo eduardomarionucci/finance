@@ -25,10 +25,13 @@ public class JwtService {
         this.expiration = expiration;
     }
 
-    public String generateToken(UserDetails userDetails) {
+    public long expiresInSeconds() { return expiration / 1000; }
+
+    public String generateToken(com.ifpr.backend.model.User user) {
         Date now = new Date();
         return Jwts.builder()
-                .subject(userDetails.getUsername())
+                .subject(user.getId().toString())
+                .claim("email", user.getEmail())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration))
                 .signWith(signingKey)
@@ -36,7 +39,7 @@ public class JwtService {
     }
 
     public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+        return extractClaim(token, claims -> claims.get("email", String.class) != null ? claims.get("email", String.class) : claims.getSubject());
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {

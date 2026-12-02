@@ -14,10 +14,12 @@ export default function FinanceLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hasSession()) return;
     let active = true;
-    getCurrentUser()
+    const refresh = () => getCurrentUser()
       .then(currentUser => { if (active) setUser(currentUser); })
       .catch(() => { if (active) setUser(null); });
-    return () => { active = false; };
+    void refresh();
+    window.addEventListener("finance:profile-updated", refresh);
+    return () => { active = false; window.removeEventListener("finance:profile-updated", refresh); };
   }, []);
 
   function signOut() {
@@ -41,12 +43,12 @@ export default function FinanceLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-3"><SidebarTrigger /></div>
         {hasSession() ? (
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex min-w-0 items-center gap-2 text-sm text-slate-700" aria-live="polite">
+            <NavLink to="/profile" className="flex min-w-0 items-center gap-2 text-sm text-slate-700 hover:text-blue-600" aria-live="polite">
               <UserRound className="size-4 shrink-0" aria-hidden="true" />
               <span className="max-w-40 truncate sm:max-w-64" title={user?.name}>
                 {user === undefined ? "Carregando conta…" : user?.name ?? "Minha conta"}
               </span>
-            </span>
+            </NavLink>
             <Button variant="ghost" onClick={signOut} className="rounded-lg text-slate-600">
               <LogOut className="size-4" aria-hidden="true" />Sair
             </Button>

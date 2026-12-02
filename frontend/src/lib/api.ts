@@ -23,7 +23,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export type User = { id: number; name: string; email: string };
-type AuthResponse = { token: string; user: User };
+type AuthResponse = { accessToken: string; token: string; user: User };
 
 function saveToken(token: string) {
   localStorage.setItem(AUTH_STORAGE_KEY, token);
@@ -34,7 +34,7 @@ export async function register(name: string, email: string, password: string) {
     method: "POST",
     body: JSON.stringify({ name, email, password }),
   });
-  saveToken(response.token);
+  saveToken(response.accessToken ?? response.token);
   return response.user;
 }
 
@@ -43,12 +43,19 @@ export async function login(email: string, password: string) {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
-  saveToken(response.token);
+  saveToken(response.accessToken ?? response.token);
   return response.user;
 }
 
 export function getCurrentUser() {
   return request<User>("/api/v1/users/me");
+}
+
+export function updateProfile(name: string) {
+  return request<User>("/api/v1/users/me", { method: "PUT", body: JSON.stringify({ name }) });
+}
+export function changePassword(currentPassword: string, newPassword: string) {
+  return request<{ message: string }>("/api/v1/users/me/password", { method: "PATCH", body: JSON.stringify({ currentPassword, newPassword }) });
 }
 
 export type RecoveryResponse = { message: string; debugToken?: string };
@@ -66,16 +73,30 @@ export function logout() {
 export function hasSession() { return Boolean(localStorage.getItem(AUTH_STORAGE_KEY)); }
 
 export type TransactionType = "RECEITA" | "DESPESA";
+export type FinancialSummary = {
+  totalIncome: number; totalExpense: number; balance: number; transactionCount: number;
+  byCategory: { categoryId: number | null; categoryName: string; type: TransactionType; total: number; transactionCount: number }[];
+  byMonth: { month: string; income: number; expense: number }[];
+  recent: Transaction[];
+};
+export type MemberRole = "EDITOR" | "VISUALIZADOR";
+export type WalletMember = { userId: number; name: string; email: string; role: MemberRole | "DONO" };
 export type Wallet = { id: number; name: string; editable: boolean; description: string | null; owned: boolean };
 export type Category = { id: number; name: string; type: TransactionType; owned: boolean };
 export type TransactionInput = {
   description: string; amount: number; type: TransactionType; date: string;
-  walletId: number; categoryId: number; completed: boolean;
+  walletId: number; categoryId: number | null; completed: boolean;
 };
 export type Transaction = Omit<TransactionInput, "categoryId"> & {
   id: number; categoryId: number | null; walletName: string; categoryName: string; editable: boolean;
 };
 export const financeApi = {
+  summary: (walletId: string, params: URLSearchParams, signal?: AbortSignal) => request<FinancialSummary>(`/api/v1/${walletId ? `wallets/${walletId}/` : ""}summary?${params}`, { signal }),
+  transactionPage: (params: URLSearchParams, signal?: AbortSignal) => request<{ content: Transaction[]; number: number; totalElements: number; totalPages: number; income: number; expenses: number }>(`/api/v1/transactions/page?${params}`, { signal }),
+  members: (id: number) => request<WalletMember[]>(`/api/v1/wallets/${id}/members`),
+  addMember: (id: number, email: string, role: MemberRole) => request<WalletMember>(`/api/v1/wallets/${id}/members`, { method: "POST", body: JSON.stringify({ email, role }) }),
+  updateMember: (id: number, userId: number, role: MemberRole) => request<WalletMember>(`/api/v1/wallets/${id}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ role }) }),
+  removeMember: (id: number, userId: number) => request<void>(`/api/v1/wallets/${id}/members/${userId}`, { method: "DELETE" }),
   transactions: () => request<Transaction[]>("/api/v1/transactions"),
   wallets: () => request<Wallet[]>("/api/v1/wallets"),
   categories: () => request<Category[]>("/api/v1/categories"),
@@ -85,6 +106,10 @@ export const financeApi = {
   updateCategory: (id: number, name: string, type: TransactionType) => request<Category>(`/api/v1/categories/${id}`, { method: "PUT", body: JSON.stringify({ name, type }) }),
   deleteCategory: (id: number) => request<void>(`/api/v1/categories/${id}`, { method: "DELETE" }),
   createCategory: (name: string, type: TransactionType) => request<Category>("/api/v1/categories", { method: "POST", body: JSON.stringify({ name, type }) }),
-  save: (data: TransactionInput, id?: number) => request<Transaction>(`/api/v1/transactions${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", body: JSON.stringify(data) }),
-  delete: (id: number) => request<void>(`/api/v1/transactions/${id}`, { method: "DELETE" }),
+  save: (data: TransactionInput, id?: number, originalWalletId?: number) => request<Transaction>(
+    id && originalWalletId !== undefined && originalWalletId !== data.walletId
+      ? `/api/v1/transactions/${id}`
+      : `/api/v1/wallets/${data.walletId}/transactions${id ? `/${id}` : ""}`,
+    { method: id ? "PUT" : "POST", body: JSON.stringify(data) }),
+  delete: (id: number, walletId: number) => request<void>(`/api/v1/wallets/${walletId}/transactions/${id}`, { method: "DELETE" }),
 };

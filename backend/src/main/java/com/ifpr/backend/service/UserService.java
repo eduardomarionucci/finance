@@ -26,7 +26,7 @@ public class UserService {
 
     public User register(String name, String email, String password) {
         if (repository.existsByEmail(email)) {
-            throw new BusinessException("Email already registered");
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "E-mail já cadastrado.");
         }
 
         User user = new User();

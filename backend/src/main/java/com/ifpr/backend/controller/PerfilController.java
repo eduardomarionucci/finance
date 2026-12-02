@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ifpr.backend.model.Perfil;
+import com.ifpr.backend.dto.PerfilDtos.*;
 import com.ifpr.backend.service.PerfilService;
 
 @RestController
@@ -26,23 +26,23 @@ public class PerfilController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Perfil>> findAll() {
-        return ResponseEntity.status(HttpStatus.OK).body(service.findAll());
+    public ResponseEntity<List<Response>> findAll() {
+        return ResponseEntity.status(HttpStatus.OK).body(service.findAll().stream().map(Response::from).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Perfil> findById(@PathVariable Long id) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.findById(id));
+    public ResponseEntity<Response> findById(@PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.OK).body(Response.from(service.findById(id)));
     }
 
     @PostMapping
-    public ResponseEntity<Perfil> insert(Perfil profile) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.insert(profile));
+    public ResponseEntity<Response> insert(@jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody Request profile) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.save(profile, false));
     }
 
     @PutMapping
-    public ResponseEntity<Perfil> update(Perfil profile) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.update(profile));
+    public ResponseEntity<Response> update(@jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody Request profile) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.save(profile, true));
     }
 
     @DeleteMapping("/{id}")

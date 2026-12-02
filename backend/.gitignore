@@ -1,5 +1,7 @@
 HELP.md
 /config/mail.properties
+/config/local.properties
+*.log
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

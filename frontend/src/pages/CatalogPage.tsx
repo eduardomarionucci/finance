@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Users } from "lucide-react";
+import WalletMembersPanel from "./WalletMembersPanel";
 import FinanceLayout from "@/layout/FinanceLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ export default function CatalogPage({ kind }: Props) {
   const [deleting, setDeleting] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [sharing, setSharing] = useState<Wallet | null>(null);
 
   useEffect(() => {
     if (!hasSession()) return;
@@ -63,9 +65,11 @@ export default function CatalogPage({ kind }: Props) {
         : items.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500">Nenhuma {singular} cadastrada. Use o botão acima para começar.</p>
         : <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">{items.map(item => <li key={item.id} className="flex items-center gap-3 p-5">
           <div className="min-w-0 flex-1"><p className="break-words font-semibold">{item.name}</p><p className="mt-1 break-words text-sm text-slate-500">{"type" in item ? (item.type === "RECEITA" ? "Receita" : "Despesa") : item.description || "Sem descrição"}</p></div>
+          {isWallet && "editable" in item && <Button variant="ghost" size="icon" aria-label={`Membros de ${item.name}`} onClick={() => setSharing(item)}><Users className="size-4" /></Button>}
           {item.owned ? <div className="flex shrink-0 gap-1"><Button variant="ghost" size="icon" aria-label={`Editar ${item.name}`} onClick={() => setEditor({ item })}><Pencil className="size-4" /></Button><Button variant="ghost" size="icon" aria-label={`Excluir ${item.name}`} onClick={() => { setDeleting(item); setDeleteError(""); }}><Trash2 className="size-4 text-red-600" /></Button></div> : <span className="text-xs text-slate-500">Compartilhada</span>}
         </li>)}</ul>}
     </>}
+    {sharing && <WalletMembersPanel key={sharing.id} wallet={sharing} onClose={() => setSharing(null)} />}
     {editor && <CatalogEditor kind={kind} item={editor.item} onClose={() => setEditor(null)} onSave={item => {
       setItems(current => [...current.filter(existing => existing.id !== item.id), item].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")));
       setEditor(null); setNotice("Dados salvos com sucesso.");

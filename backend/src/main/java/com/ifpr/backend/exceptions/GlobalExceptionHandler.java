@@ -15,6 +15,18 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ResponseError> handleMalformedBody(Exception ex) {
+        return build(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido. Confira os campos e tipos informados.");
+    }
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ResponseError> handleQueryType(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+        return build(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + ex.getName());
+    }
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ResponseError> handleStatus(org.springframework.web.server.ResponseStatusException ex) {
+        return build(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
+    }
     @ExceptionHandler(InvalidResetTokenException.class)
     public ResponseEntity<ResponseError> handleResetToken(InvalidResetTokenException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
