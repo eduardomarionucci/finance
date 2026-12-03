@@ -9,9 +9,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** Invalidation only: financial data always comes from the authorized REST endpoints. */
 @Service
 public class LiveUpdates {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(LiveUpdates.class);
     private final Map<Long, Set<SseEmitter>> clients = new ConcurrentHashMap<>();
 
     public synchronized SseEmitter connect(Long userId) {
@@ -35,7 +35,11 @@ public class LiveUpdates {
 
     private void send(Long userId, SseEmitter emitter) {
         try { emitter.send(SseEmitter.event().name("changed").data("refresh")); }
-        catch (IOException | IllegalStateException error) { remove(userId, emitter); emitter.complete(); }
+        catch (IOException | RuntimeException error) {
+            remove(userId, emitter);
+            log.debug("Closing disconnected live update stream", error);
+            try { emitter.complete(); } catch (RuntimeException ignored) { /* Already disconnected. */ }
+        }
     }
 
     public void walletChanged(Wallet wallet) {

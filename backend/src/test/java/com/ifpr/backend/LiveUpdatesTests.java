@@ -11,6 +11,25 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 class LiveUpdatesTests {
+    @Test void disconnectedStreamDoesNotFailCommittedWrite() throws Exception {
+        var updates = new LiveUpdates();
+        var emitter = mock(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.class);
+        doThrow(new org.springframework.web.context.request.async.AsyncRequestNotUsableException("Disconnected"))
+            .when(emitter).send(any(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.SseEventBuilder.class));
+        doThrow(new IllegalStateException("Already completed")).when(emitter).complete();
+        var streams = java.util.concurrent.ConcurrentHashMap.<org.springframework.web.servlet.mvc.method.annotation.SseEmitter>newKeySet();
+        streams.add(emitter);
+        var clients = new java.util.concurrent.ConcurrentHashMap<Long, java.util.Set<org.springframework.web.servlet.mvc.method.annotation.SseEmitter>>();
+        clients.put(1L, streams);
+        org.springframework.test.util.ReflectionTestUtils.setField(updates, "clients", clients);
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            updates.userChanged(1L);
+            assertDoesNotThrow(() -> TransactionSynchronizationManager.getSynchronizations().forEach(sync -> sync.afterCommit()));
+            assertTrue(clients.isEmpty());
+        } finally { TransactionSynchronizationManager.clearSynchronization(); }
+    }
+
     @Test void deliversOnlyToRecipientsAfterCommit() throws Exception {
         var users = mock(UserService.class);
         var owner = new User(); owner.setId(1L);

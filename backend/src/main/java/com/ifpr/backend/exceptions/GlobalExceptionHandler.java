@@ -15,6 +15,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<ResponseError> handleMalformedBody(Exception ex) {
         return build(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido. Confira os campos e tipos informados.");
@@ -68,6 +69,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ResponseError> handleGeneric(Exception ex) {
+        log.error("Unexpected request failure", ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
     }
 
