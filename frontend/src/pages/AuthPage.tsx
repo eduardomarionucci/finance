@@ -6,25 +6,6 @@ import { Eye, EyeOff, Loader2, TriangleAlert } from "lucide-react";
 import AuthIllustration from "@/components/AuthIllustration";
 import { login } from "@/lib/api";
 
-/**
- * LoginPage
- * ---------
- * Tela de acesso (login) funcional com validação client-side.
- *
- * Como plugar no seu backend / fluxo de auth real:
- *   <LoginPage
- *     onLogin={async (email, password) => {
- *       const res = await api.signIn({ email, password });
- *       if (!res.ok) throw new Error("Credenciais inválidas");
- *     }}
- *     onCreateAccount={() => navigate("/cadastro")}
- *   />
- *
- * - onLogin: se lançar (throw) um Error, a mensagem é exibida como erro geral do formulário.
- * - Validação de campo acontece em tempo real após o primeiro "blur" (toque) de cada campo,
- *   e sempre na tentativa de submit.
- */
-
 type FieldErrors = {
   email?: string;
   password?: string;
@@ -138,12 +119,9 @@ export default function AuthPage({
 
   return (
     <div className="min-h-screen w-full flex bg-white">
-      {/* Painel visual — oculto em telas pequenas */}
       <div className="relative hidden md:flex md:w-[46%] lg:w-[42%] overflow-hidden">
         <AuthIllustration logoText={logoText} quote={quote} quoteAuthor={quoteAuthor} />
       </div>
-
-      {/* Painel do formulário */}
       <div className="flex-1 flex items-center justify-center px-6 sm:px-10 py-16">
         <div className="w-full max-w-sm">
           <h1 className="text-3xl font-semibold text-center tracking-tight text-slate-900 mb-8">
@@ -160,8 +138,6 @@ export default function AuthPage({
                 <span>{formError}</span>
               </div>
             )}
-
-            {/* Email */}
             <div>
               <label
                 htmlFor="email"
@@ -189,8 +165,6 @@ export default function AuthPage({
                 </p>
               )}
             </div>
-
-            {/* Senha */}
             <div>
               <label
                 htmlFor="password"
@@ -234,7 +208,6 @@ export default function AuthPage({
             </div>
 
             <div className="text-right"><Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:underline">Esqueceu a senha?</Link></div>
-            {/* Entrar */}
             <button
               type="submit"
               disabled={isSubmitting || (touched.email && touched.password && !isFormValid)}
@@ -249,8 +222,6 @@ export default function AuthPage({
               <span className="text-xs text-slate-400">ou</span>
               <span className="h-px flex-1 bg-slate-100" />
             </div>
-
-            {/* Criar conta */}
             <button
               type="button"
               onClick={() => {

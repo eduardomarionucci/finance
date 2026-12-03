@@ -6,25 +6,6 @@ import { Eye, EyeOff, Loader2, TriangleAlert } from "lucide-react";
 import AuthIllustration from "@/components/AuthIllustration";
 import { register } from "@/lib/api";
 
-/**
- * LoginPage
- * ---------
- * Tela de acesso (login) funcional com validação client-side.
- *
- * Como plugar no seu backend / fluxo de auth real:
- *   <LoginPage
- *     onLogin={async (email, password) => {
- *       const res = await api.signIn({ email, password });
- *       if (!res.ok) throw new Error("Credenciais inválidas");
- *     }}
- *     onCreateAccount={() => navigate("/cadastro")}
- *   />
- *
- * - onLogin: se lançar (throw) um Error, a mensagem é exibida como erro geral do formulário.
- * - Validação de campo acontece em tempo real após o primeiro "blur" (toque) de cada campo,
- *   e sempre na tentativa de submit.
- */
-
 type FieldErrors = {
   name?: string;
   email?: string;
@@ -199,8 +180,6 @@ export default function SignUpPage({
                 <span>{formError}</span>
               </div>
             )}
-
-            {/* Nome */}
             <div>
               <label
                 htmlFor="name"
@@ -227,8 +206,6 @@ export default function SignUpPage({
                 </p>
               )}
             </div>
-
-            {/* Email */}
             <div>
               <label
                 htmlFor="email"
@@ -256,8 +233,6 @@ export default function SignUpPage({
                 </p>
               )}
             </div>
-
-            {/* Senha */}
             <div>
               <label
                 htmlFor="password"
