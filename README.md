@@ -118,7 +118,12 @@ Testes do backend usam H2 isolado e SMTP simulado, sem alterar o banco real nem 
 
 ## Publicação
 
-Consulte [deploy do frontend](frontend/DEPLOY.md). O backend Java e o MySQL precisam de hospedagem própria. Configure HTTPS, CORS com a origem publicada, credenciais por variáveis de ambiente e uma nova chave JWT. Não publique o perfil `dev`. O frontend publicado anteriormente na Vercel não é atualizado automaticamente por estas alterações locais.
+- Aplicação: https://controle-financeiro-mauve-ten.vercel.app
+- API: https://finance-api-2mbd.onrender.com
+- Swagger: https://finance-api-2mbd.onrender.com/swagger-ui.html
+
+
+Consulte [deploy do frontend](frontend/DEPLOY.md). O backend está no Render com PostgreSQL. O frontend foi publicado na Vercel com `VITE_API_URL` apontando para a API acima. Esta publicação usou o build local; novos commits não atualizam o frontend automaticamente. Não publique o perfil `dev`.
 
 
 ## Tempo real, extrato e PWA
@@ -153,4 +158,4 @@ render.yaml prepara finance-api (Docker Java 21) e finance-db (PostgreSQL), grat
 
 O Blueprint precisa estar no repositório remoto. Informe MAIL_FROM e BREVO_API_KEY no Render. Após obter a URL pública da API, atualize VITE_API_URL, publique o frontend e valide login, recuperação, compartilhamento e SSE. O banco gratuito expira em 30 dias; faça backup ou altere o plano antes disso. [Limitações do Render](https://render.com/docs/free).
 
-O [Blueprint Finance](https://dashboard.render.com/blueprint/exs-dc8bcj7lk1mc73bogg2g) está conectado à branch `main`. A primeira publicação aguarda as variáveis do Brevo e a aplicação do plano. A sugestão de categorias por IA ainda não está implementada.
+O [Blueprint Finance](https://dashboard.render.com/blueprint/exs-dc8bhrqjnfac73eddl00) está conectado à branch `main`. Backend e frontend publicados. Saúde, Swagger, proteção de rotas, CORS e comunicação do login foram verificados. O envio real de recuperação de senha pelo Brevo ainda precisa ser validado. A sugestão de categorias por IA ainda não está implementada.
