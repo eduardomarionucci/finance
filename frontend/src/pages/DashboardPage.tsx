@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Tag, Sparkles } from "lucide-react";
@@ -81,6 +82,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(hasSession);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const liveRevision = useLiveRefresh();
 
   useEffect(() => {
     if (!hasSession()) return;
@@ -96,7 +98,7 @@ export default function DashboardPage() {
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar o dashboard."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [reload, wallet, from, to, status, invalidRange]);
+  }, [liveRevision, reload, wallet, from, to, status, invalidRange]);
 
   const summary = { income: data.totalIncome, expenses: data.totalExpense, balance: data.balance, recent: data.recent,
     categories: data.byCategory.filter(c => c.type === "DESPESA").map(c => ({ id: c.categoryId, name: c.categoryName, amount: c.total, transactions: c.transactionCount, percentage: data.totalExpense > 0 ? c.total / data.totalExpense * 100 : 0 })) };

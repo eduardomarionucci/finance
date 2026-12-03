@@ -26,6 +26,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 class FinanceApiTests {
+    @Test void exportsFilteredReportWithoutLeakingOtherWallets() throws Exception {
+        var payload = new java.util.HashMap<String, Object>(transaction(false));
+        payload.put("description", "=HYPERLINK(\"evil\")");
+        create("/transactions", owner, payload);
+        create("/transactions", owner, transaction(true));
+        em.flush(); em.clear();
+        mvc.perform(get("/api/v1/reports/transactions.csv").param("completed", "false")
+            .header("Authorization", "Bearer " + owner)).andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("'=")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Compras"))));
+        mvc.perform(get("/api/v1/reports/transactions.csv").header("Authorization", "Bearer " + other))
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("HYPERLINK"))));
+        mvc.perform(get("/api/v1/reports/transactions.csv").param("walletId", String.valueOf(wallet))
+            .header("Authorization", "Bearer " + other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/events")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/reports/transactions.csv")).andExpect(status().isUnauthorized());
+    }
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired EntityManager em;

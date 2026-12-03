@@ -14,11 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class FinanceService {
     private final UserService users;
+    private final LiveUpdates updates;
     private final WalletRepository wallets;
     private final CategoryRepository categories;
     private final TransacaoRepository transactions;
 
-    public FinanceService(UserService users, WalletRepository wallets, CategoryRepository categories, TransacaoRepository transactions) {
+    public FinanceService(UserService users, WalletRepository wallets, CategoryRepository categories, TransacaoRepository transactions, LiveUpdates updates) {
+        this.updates = updates;
         this.users = users;
         this.wallets = wallets;
         this.categories = categories;
@@ -46,6 +48,7 @@ public class FinanceService {
         wallet.setDescription(request.description() == null ? null : request.description().trim());
         wallet.setOwner(users.getCurrentUser());
         wallets.save(wallet);
+        updates.walletChanged(wallet);
         return walletResponse(wallet, wallet.getOwner().getId());
     }
 
@@ -66,6 +69,7 @@ public class FinanceService {
         category.setName(name);
         category.setType(request.type());
         categories.save(category);
+        updates.userChanged(user.getId());
         return new CategoryResponse(category.getId(), category.getName(), category.getType(), true);
     }
 
@@ -93,11 +97,14 @@ public class FinanceService {
         Wallet wallet = ownedWallet(id);
         wallet.setName(request.name().trim());
         wallet.setDescription(request.description() == null ? null : request.description().trim());
+        updates.walletChanged(wallet);
         return walletResponse(wallet, wallet.getOwner().getId());
     }
 
     public void deleteWallet(Long id) {
-        wallets.delete(ownedWallet(id));
+        var wallet = ownedWallet(id);
+        updates.walletChanged(wallet);
+        wallets.delete(wallet);
     }
 
     private Category ownedCategory(Long id) {
@@ -116,6 +123,7 @@ public class FinanceService {
             throw new BusinessException("Não é possível alterar o tipo de uma categoria com transações vinculadas.");
         category.setName(name);
         category.setType(request.type());
+        wallets.findAccessible(category.getUser().getId()).forEach(updates::walletChanged);
         return new CategoryResponse(id, name, category.getType(), true);
     }
 
@@ -124,6 +132,7 @@ public class FinanceService {
         if (transactions.existsByCategoryId(id))
             throw new BusinessException("Não é possível excluir uma categoria com transações vinculadas.");
         categories.delete(category);
+        updates.userChanged(category.getUser().getId());
     }
 
     @Transactional(readOnly = true)
@@ -149,6 +158,7 @@ public class FinanceService {
         }
         if (request.completed() && request.date().isAfter(java.time.LocalDate.now()))
             throw new BusinessException("Transações realizadas não podem ter data futura. Use o status pendente.");
+        if (id != null) updates.walletChanged(transaction.getWallet());
         transaction.setWallet(wallet);
         transaction.setCategory(category);
         if (id == null) transaction.setCreatedBy(user);
@@ -158,12 +168,14 @@ public class FinanceService {
         transaction.setDate(request.date());
         transaction.setCompleted(request.completed());
         transactions.save(transaction);
+        updates.walletChanged(wallet);
         return response(transaction, user.getId());
     }
 
     public void delete(Long id) {
         Transacao transaction = find(id);
         requireEdit(transaction.getWallet(), users.getCurrentUser().getId());
+        updates.walletChanged(transaction.getWallet());
         transactions.delete(transaction);
     }
 

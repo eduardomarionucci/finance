@@ -17,7 +17,9 @@ public class WalletMemberService {
     private final WalletRepository wallets;
     private final UserRepository users;
     private final UserService current;
-    public WalletMemberService(WalletRepository wallets, UserRepository users, UserService current) {
+    private final LiveUpdates updates;
+    public WalletMemberService(WalletRepository wallets, UserRepository users, UserService current, LiveUpdates updates) {
+        this.updates = updates;
         this.wallets = wallets; this.users = users; this.current = current;
     }
     private Wallet wallet(Long id, boolean ownerOnly) {
@@ -51,6 +53,7 @@ public class WalletMemberService {
         member.setWallet(wallet); member.setUser(user); member.setRole(request.role());
         wallet.getMembers().add(member);
         wallets.saveAndFlush(wallet);
+        updates.walletChanged(wallet);
         return response(user, request.role());
     }
     private WalletMember member(Wallet wallet, Long userId) {
@@ -61,9 +64,13 @@ public class WalletMemberService {
     public Member update(Long id, Long userId, ChangeRole request) {
         var wallet = wallet(id, true); validateRole(request.role());
         var member = member(wallet, userId); member.setRole(request.role());
+        updates.walletChanged(wallet);
         return response(member.getUser(), member.getRole());
     }
     public void remove(Long id, Long userId) {
-        var wallet = wallet(id, true); wallet.getMembers().remove(member(wallet, userId));
+        var wallet = wallet(id, true);
+        var member = member(wallet, userId);
+        updates.walletChanged(wallet);
+        wallet.getMembers().remove(member);
     }
 }

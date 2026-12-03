@@ -25,6 +25,8 @@ import java.util.List;
 public class SecurityConfig {
     @org.springframework.beans.factory.annotation.Value("${app.cors-origins:http://localhost:5173,http://localhost:5174}")
     private String corsOrigins;
+    @org.springframework.beans.factory.annotation.Value("${app.security.rate-limit-enabled:true}")
+    private boolean rateLimitEnabled;
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter, com.fasterxml.jackson.databind.ObjectMapper mapper) throws Exception {
@@ -32,11 +34,14 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .anyRequest().authenticated())
-            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+            .headers(headers -> headers.frameOptions(frame -> frame.deny())
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'"))
+                .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) -> {
@@ -47,7 +52,8 @@ public class SecurityConfig {
                     response.setStatus(403); response.setContentType("application/json;charset=UTF-8");
                     mapper.writeValue(response.getOutputStream(), new com.ifpr.backend.exceptions.ResponseError(403, "Acesso negado.", java.time.LocalDateTime.now()));
                 }))
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new com.ifpr.backend.security.AuthRateLimitFilter(mapper, rateLimitEnabled), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

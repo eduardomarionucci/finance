@@ -119,3 +119,38 @@ Testes do backend usam H2 isolado e SMTP simulado, sem alterar o banco real nem 
 ## Publicação
 
 Consulte [deploy do frontend](frontend/DEPLOY.md). O backend Java e o MySQL precisam de hospedagem própria. Configure HTTPS, CORS com a origem publicada, credenciais por variáveis de ambiente e uma nova chave JWT. Não publique o perfil `dev`. O frontend publicado anteriormente na Vercel não é atualizado automaticamente por estas alterações locais.
+
+
+## Entrega final: tempo real, extrato e PWA
+
+- GET /api/v1/events: SSE autenticado por Bearer via fetch, sem token na URL. Avisa somente os participantes das carteiras afetadas, depois do commit. Dashboard, transações e catálogos consultam novamente as APIs autorizadas. Ao reconectar, atualiza alterações perdidas. Até cinco conexões por usuário, duração de 45 segundos e reconexão após três segundos. Implementação em memória para uma instância; múltiplas réplicas exigem broker compartilhado.
+- GET /api/v1/reports/transactions.csv: extrato de todos os resultados dos filtros, não apenas da página. Mesmos filtros e permissões de transações; limite de 10.000 registros. CSV UTF-8 com BOM, separador ponto e vírgula, decimais com vírgula e neutralização de fórmulas em textos.
+- PWA: manifest, ícones e service worker no build de produção. Navegação sem rede exibe página offline. Apenas assets públicos são armazenados; respostas financeiras/autenticadas não entram no cache. Requer HTTPS ou localhost. O service worker não é registrado no Vite dev.
+
+## Segurança da entrega
+
+Consultas JPA parametrizadas, ordenação por lista permitida, validação de DTOs e autorização por carteira. React renderiza os textos sem HTML arbitrário. Autenticação usa Bearer explícito, sem cookie de sessão; CSRF desabilitado nesse modelo. CORS limita origens. Cabeçalhos protegem contra MIME sniffing e framing. Recuperação mantém resposta neutra e tokens de uso único.
+
+Rate limiting por endereço remoto e rota: recuperação 5 solicitações/5 minutos; demais POSTs de autenticação e troca de senha 20/minuto. Retorna 429 e Retry-After. Contadores locais não confiam em X-Forwarded-For fornecido pelo cliente; atrás de proxy, usuários podem compartilhar o limite. Para ampliar a produção, configurar proxy confiável e armazenamento distribuído para limites e eventos.
+
+## E-mail pelo Brevo
+
+Gmail SMTP continua como padrão local. No Render gratuito, use Brevo HTTPS:
+
+| Variável | Valor |
+| --- | --- |
+| MAIL_ENABLED | true |
+| MAIL_PROVIDER | brevo |
+| MAIL_FROM | Remetente verificado no Brevo |
+| BREVO_API_KEY | Chave da API, somente no backend |
+| FRONTEND_URL | URL HTTPS pública do frontend |
+
+Exemplo sem segredo: backend/config/brevo.properties.example. Copie as propriedades para config/mail.properties, ignorado pelo Git. A chave API difere da chave SMTP. Configure remetente/domínio conforme a [documentação Brevo](https://developers.brevo.com/docs/send-a-transactional-email). O envio real depende dessas credenciais; testes não enviam mensagens.
+
+## Render e pendências da entrega
+
+render.yaml prepara finance-api (Docker Java 21) e finance-db (PostgreSQL), gratuitos, na região Virginia. O perfil render configura JDBC a partir das propriedades do banco; o ambiente local continua com MySQL. O banco novo começa vazio; não migra dados locais automaticamente. Docker exclui configurações privadas. Render gera um novo segredo JWT.
+
+O Blueprint precisa estar no repositório remoto. Informe MAIL_FROM e BREVO_API_KEY no Render. Após obter a URL pública da API, atualize VITE_API_URL, publique o frontend e valide login, recuperação, compartilhamento e SSE. O banco gratuito expira em 30 dias; faça backup ou altere o plano antes disso. [Limitações do Render](https://render.com/docs/free).
+
+Estado: configuração preparada; publicação e teste público pendentes. IA para sugerir categorias também depende da escolha de uma API apropriada e de sua chave; Brevo foi integrado para e-mail, não como IA. A entrega final só estará completa após resolver essas pendências.

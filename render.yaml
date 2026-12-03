@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: finance-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: off
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase:
+          name: finance-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: finance-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: finance-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: finance-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: finance-db
+          property: password
+      - key: FRONTEND_URL
+        value: https://controle-financeiro-mauve-ten.vercel.app
+      - key: CORS_ORIGINS
+        value: https://controle-financeiro-mauve-ten.vercel.app
+      - key: MAIL_ENABLED
+        value: "true"
+      - key: MAIL_FROM
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+databases:
+  - name: finance-db
+    plan: free
+    region: virginia
+    databaseName: finance
+    user: finance
+    ipAllowList: []

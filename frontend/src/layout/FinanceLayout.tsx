@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { ArrowLeftRight, Home, LogIn, LogOut, UserRound, Wallet, Tags } from "lucide-react";
-import { getCurrentUser, hasSession, logout } from "@/lib/api";
+import { connectLiveUpdates, getCurrentUser, hasSession, logout } from "@/lib/api";
 import type { User } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -10,6 +10,8 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, Side
 export default function FinanceLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null | undefined>(undefined);
+
+  useEffect(() => connectLiveUpdates(() => window.dispatchEvent(new Event("finance:data-changed"))), []);
 
   useEffect(() => {
     if (!hasSession()) return;

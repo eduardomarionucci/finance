@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -25,6 +26,7 @@ export default function CatalogPage({ kind }: Props) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reload, setReload] = useState(0);
+  const liveRevision = useLiveRefresh();
   const [editor, setEditor] = useState<{ item?: Item } | null>(null);
   const [deleting, setDeleting] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,7 @@ export default function CatalogPage({ kind }: Props) {
       .catch(e => { if (active) setError(message(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [isWallet, reload]);
+  }, [isWallet, liveRevision, reload]);
 
   async function remove() {
     if (!deleting || busy) return;

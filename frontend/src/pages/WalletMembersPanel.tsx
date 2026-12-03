@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import type { FormEvent } from "react";
 import { financeApi } from "@/lib/api";
 import type { Wallet, WalletMember, MemberRole } from "@/lib/api";
@@ -16,13 +17,14 @@ export default function WalletMembersPanel({ wallet, onClose }: { wallet: Wallet
   const [role, setRole] = useState<MemberRole>("VISUALIZADOR");
   const [removing, setRemoving] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
+  const liveRevision = useLiveRefresh();
   useEffect(() => {
     let active = true;
     financeApi.members(wallet.id).then(data => { if (active) setMembers(data); })
       .catch(e => { if (active) setError(e instanceof Error ? e.message : "Não foi possível carregar os membros."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [wallet.id, retry]);
+  }, [wallet.id, retry, liveRevision]);
   async function mutate(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");

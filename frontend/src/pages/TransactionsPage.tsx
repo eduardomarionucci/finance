@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { financeApi, hasSession } from "@/lib/api";
+import { downloadReport, financeApi, hasSession } from "@/lib/api";
 import type { Category, Transaction, TransactionType, Wallet } from "@/lib/api";
 
 const money = (value: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -23,6 +24,7 @@ export default function TransactionsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reload, setReload] = useState(0);
+  const liveRevision = useLiveRefresh();
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState(today().slice(0, 7) + "-01");
   const [to, setTo] = useState("");
@@ -36,6 +38,7 @@ export default function TransactionsPage() {
   const [totals, setTotals] = useState({ totalElements: 0, totalPages: 0, income: 0, expenses: 0 });
   const [editor, setEditor] = useState<{ transaction?: Transaction } | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
+  const [exportBusy, setExportBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
@@ -59,12 +62,24 @@ export default function TransactionsPage() {
       .finally(() => { if (active) setLoading(false); });
     }, 250);
     return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [reload, page, size, sort, search, from, to, type, wallet, category, status]);
+  }, [liveRevision, reload, page, size, sort, search, from, to, type, wallet, category, status]);
 
   const invalidRange = Boolean(from && to && from > to);
   const filtered = invalidRange ? [] : transactions;
   const income = invalidRange ? 0 : totals.income;
   const expenses = invalidRange ? 0 : totals.expenses;
+
+  async function exportReport() {
+    if (exportBusy || invalidRange) return;
+    setExportBusy(true); setError("");
+    const params = new URLSearchParams({ sort, search });
+    for (const [key, value] of Object.entries({ startDate: from, endDate: to, type, walletId: wallet, categoryId: category, completed: status ? String(status === "completed") : "" })) {
+      if (value) params.set(key, value);
+    }
+    try { await downloadReport(params); setNotice("Extrato exportado com todos os resultados dos filtros."); }
+    catch (error) { setError(errorMessage(error)); }
+    finally { setExportBusy(false); }
+  }
 
   async function remove() {
     if (!deleting || deleteBusy) return;
@@ -90,6 +105,7 @@ export default function TransactionsPage() {
             <Field label="Carteira"><NativeSelect value={wallet} onChange={e => { setWallet(e.target.value); setPage(0); }}><option value="">Todas as carteiras</option>{wallets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</NativeSelect></Field>
             <Field label="Categoria"><NativeSelect value={category} onChange={e => { setCategory(e.target.value); setPage(0); }}><option value="">Todas as categorias</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Field>
             <Field label="Ordenar por"><NativeSelect value={sort} onChange={e => { setSort(e.target.value); setPage(0); }}><option value="date,desc">Mais recentes</option><option value="date,asc">Mais antigas</option><option value="amount,desc">Maior valor</option><option value="amount,asc">Menor valor</option></NativeSelect></Field><Field label="Status"><NativeSelect value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}><option value="">Todos os status</option><option value="completed">Realizadas</option><option value="pending">Pendentes</option></NativeSelect></Field>
+            <Button variant="outline" disabled={exportBusy || invalidRange || loading} onClick={exportReport}>{exportBusy ? "Exportando…" : "Exportar CSV"}</Button>
             <Button variant="ghost" className="self-end" onClick={() => { setPage(0); setSearch(""); setFrom(""); setTo(""); setType(""); setWallet(""); setCategory(""); setStatus(""); }}>Limpar filtros</Button>
           </div>
           {invalidRange && <p role="alert" className="px-5 pt-3 text-sm text-red-600">A data final deve ser igual ou posterior à inicial.</p>}

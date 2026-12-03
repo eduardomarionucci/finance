@@ -1,0 +1,7 @@
+# Copy these settings into config/mail.properties (ignored by Git).
+# Do not copy secrets into application.properties or frontend environment files.
+app.mail.enabled=true
+app.mail.provider=brevo
+app.mail.from=remetente-verificado@example.com
+app.mail.brevo-api-key=PREENCHA_SUA_CHAVE_BREVO
+app.frontend-url=http://localhost:5174

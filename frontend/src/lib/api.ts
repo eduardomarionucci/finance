@@ -1,6 +1,55 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8081";
 const AUTH_STORAGE_KEY = "finance.jwt";
 
+export function connectLiveUpdates(onChange: () => void) {
+  const controller = new AbortController();
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  async function connect() {
+    const token = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!token || controller.signal.aborted) return;
+    try {
+      const response = await fetch(`${API_URL}/api/v1/events`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" }, signal: controller.signal,
+      });
+      if (response.status === 401) { logout(); onChange(); return; }
+      if (!response.ok || !response.body) throw new Error("Conexão indisponível");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      try {
+        while (!controller.signal.aborted) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true }).replace(/\r/g, "");
+          let end: number;
+          while ((end = buffer.indexOf("\n\n")) !== -1) {
+            const event = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+            if (/^event: ?changed$/m.test(event)) onChange();
+          }
+        }
+      } finally { reader.releaseLock(); }
+    } catch { /* A reconnect also refreshes changes missed while offline. */ }
+    if (!controller.signal.aborted) retry = setTimeout(connect, 3000);
+  }
+  void connect();
+  return () => { controller.abort(); clearTimeout(retry); };
+}
+
+export async function downloadReport(params: URLSearchParams) {
+  const response = await fetch(`${API_URL}/api/v1/reports/transactions.csv?${params}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem(AUTH_STORAGE_KEY) ?? ""}` },
+  });
+  if (response.status === 401) logout();
+  if (!response.ok) {
+    const error = await response.json().catch(() => null) as ApiError | null;
+    throw new Error(error?.message ?? "Não foi possível exportar o extrato.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url; link.download = "extrato.csv"; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 type ApiError = { message?: string };
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
