@@ -6,6 +6,7 @@ import { connectLiveUpdates, getCurrentUser, hasSession, logout } from "@/lib/ap
 import type { User } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import finAllLogo from "@/assets/fin.all.png";
 
 export default function FinanceLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -32,9 +33,11 @@ export default function FinanceLayout({ children }: { children: ReactNode }) {
 
   return <SidebarProvider><div className="flex min-h-screen w-full bg-slate-50 text-slate-900">
     <Sidebar className="border-r border-slate-200 bg-white">
-      <SidebarHeader className="border-b border-slate-200 p-5">
-        <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-blue-600 font-bold text-white">F</span><div><p className="font-semibold">Finance</p><p className="text-xs text-slate-500">Seu controle financeiro</p></div></div>
-      </SidebarHeader>
+<SidebarHeader className="border-b border-slate-200 p-5">
+  <NavLink to="/dashboard" aria-label="Ir para o dashboard">
+    <img src={finAllLogo} alt="fin.all" className="h-8 w-auto" />
+  </NavLink>
+</SidebarHeader>
       <SidebarContent className="p-3"><SidebarMenu>
         {[{ to: "/dashboard", label: "Dashboard", icon: Home }, { to: "/transactions", label: "Transações", icon: ArrowLeftRight }, { to: "/wallets", label: "Carteiras", icon: Wallet }, { to: "/categories", label: "Categorias", icon: Tags }].map(({ to, label, icon: Icon }) =>
           <SidebarMenuItem key={to}><NavLink to={to}>{({ isActive }) => <SidebarMenuButton asChild isActive={isActive}><span><Icon /><span>{label}</span></span></SidebarMenuButton>}</NavLink></SidebarMenuItem>)}

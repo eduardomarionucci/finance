@@ -76,6 +76,7 @@ type AuthResponse = { accessToken: string; token: string; user: User };
 
 function saveToken(token: string) {
   localStorage.setItem(AUTH_STORAGE_KEY, token);
+  window.dispatchEvent(new Event("finance:session-changed"));
 }
 
 export async function register(name: string, email: string, password: string) {
@@ -117,6 +118,19 @@ export function resetPassword(token: string, newPassword: string) {
 
 export function logout() {
   localStorage.removeItem(AUTH_STORAGE_KEY);
+  window.dispatchEvent(new Event("finance:session-changed"));
+}
+
+export function subscribeSession(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === AUTH_STORAGE_KEY || event.key === null) onChange();
+  };
+  window.addEventListener("finance:session-changed", onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener("finance:session-changed", onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function hasSession() { return Boolean(localStorage.getItem(AUTH_STORAGE_KEY)); }
